@@ -7,4 +7,4 @@ spell/
 lazy-lock.json
 
 # Neovim backups
-.nvim_backup/
+global_nvim_backups/

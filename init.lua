@@ -350,6 +350,7 @@ local function py_style_header()
   local date = os.date '%m-%d-%Y'
 
   local header = {
+    '#',
     '# ' .. vim.fn.expand '%:t' .. ' - ',
     '#',
     '# Ben Cavanagh',
@@ -372,49 +373,70 @@ vim.api.nvim_create_autocmd('BufNewFile', {
 })
 
 -- **********************************************************
--- Backup files
+-- Julia style header comment
 -- **********************************************************
+local function jl_style_header()
+  -- local username = vim.fn.getenv 'USER' or 'User'
+  local date = os.date '%m-%d-%Y'
 
--- Define the desired backup directory relative to the current file's directory
-local backup_dir_name = './.nvim_backup'
-
--- Function to create the directory if it doesn't exist
-local function ensure_local_backup_dir(path)
-  -- Get the directory of the current file being written
-  local file_dir = vim.fn.fnamemodify(path, ':h')
-  local full_backup_dir = file_dir .. '/' .. backup_dir_name
-
-  -- Check if the directory exists, and if not, create it
-  if vim.fn.isdirectory(full_backup_dir) == 0 then
-    -- 'p' creates parent directories as needed
-    vim.fn.mkdir(full_backup_dir, 'p')
-  end
-
-  -- Return the path Neovim should use for the backup
-  return full_backup_dir
+  local header = {
+    '#=',
+    ' ' .. vim.fn.expand '%:t' .. ' - ',
+    '',
+    ' Ben Cavanagh',
+    ' ' .. date,
+    ' Description: ',
+    '=#',
+    '',
+  }
+  return header
 end
 
-vim.opt.backup = true
-vim.opt.writebackup = true
-
-vim.api.nvim_create_autocmd('BufWritePre', {
+-- Autocommand to add headers on new files
+vim.api.nvim_create_autocmd('BufNewFile', {
+  pattern = { '*.jl' },
   callback = function()
-    -- Get the full path for the local backup directory
-    local local_backup_path = ensure_local_backup_dir(vim.fn.expand '%:p')
-    -- Temporarily set backupdir to the newly created local path.
-    -- The trailing comma is important: it ensures that if the local
-    -- directory isn't writable, it will fall back to the default locations.
-    vim.opt_local.backupdir = local_backup_path .. ','
-  end,
+    local header = jl_style_header()
+    vim.api.nvim_buf_set_lines(0, 0, 0, false, header)
+    vim.api.nvim_win_set_cursor(0, { #header + 1, 0 }) -- move cursor under header
+  end
 })
 
--- Add timestamp as extension for backup files
+-- **********************************************************
+-- Centralized Global Backup Configuration
+-- **********************************************************
+
+-- Define and expand the global backup directory path
+local backup_dir = vim.fn.expand('~/.config/nvim/global_nvim_backups')
+
+-- Ensure the global directory exists right away
+if vim.fn.isdirectory(backup_dir) == 0 then
+  vim.fn.mkdir(backup_dir, 'p')
+end
+
+-- Enable backups globally
+vim.opt.backup = true
+vim.opt.writebackup = true
+vim.opt.backupdir = backup_dir .. '//'  -- The double trailing slash saves files with their full path names to avoid collisions
+
+-- Group all backup autocommands together
+local backup_group = vim.api.nvim_create_augroup('GlobalBackupGroup', { clear = true })
+
+-- Dynamic backup extension with timestamps and diff checking
 vim.api.nvim_create_autocmd('BufWritePre', {
-  group = vim.api.nvim_create_augroup('timestamp_backupext', { clear = true }),
-  desc = 'Add timestamp to backup extension',
+  group = backup_group,
+  desc = 'Manage timestamped backups only if changes exist',
   pattern = '*',
   callback = function()
-    vim.opt.backupext = '-' .. vim.fn.strftime '%Y%m%d%H%M~'
+    -- Check if the buffer is actually modified before writing
+    if vim.bo.modified then
+      -- Enable backup for this write and attach a timestamp
+      vim.opt.backup = true
+      vim.opt.backupext = '-' .. vim.fn.strftime('%Y%m%d%H%M') .. '~'
+    else
+      -- If the file hasn't changed, temporarily disable backup for this save
+      vim.opt.backup = false
+    end
   end,
 })
 
