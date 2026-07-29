@@ -90,6 +90,9 @@ P.S. You can delete this when you're done too. It's your config now! :)
 vim.g.mapleader = ' '
 vim.g.maplocalleader = ' '
 
+-- For Coqtail
+vim.g.python3_host_prog = vim.fn.expand('~/.venvs/nvim/bin/python3')
+
 -- Set to true if you have a Nerd Font installed and selected in the terminal
 vim.g.have_nerd_font = true
 
@@ -456,6 +459,18 @@ rtp:prepend(lazypath)
 require('lazy').setup({
   -- NOTE: Plugins can be added with a link (or for a github repo: 'owner/repo' link).
   'NMAC427/guess-indent.nvim', -- Detect tabstop and shiftwidth automatically
+
+  -- Add Coqtail to plugin list
+  {
+    'whonore/Coqtail',
+    ft = 'coq',   -- lazy-load; Coqtail's ftdetect makes .v files 'coq'
+  },
+
+  -- Add Dafny to plogin list
+  {
+    'mlr-msft/vim-loves-dafny',
+    ft = 'dafny' 
+  },
 
   -- NOTE: Plugins can also be added by using a table,
   -- with the first argument being the link and the following
@@ -1234,3 +1249,16 @@ require('lazy').setup({
 vim.filetype.add({
   extension = { ddl = "daedalus" },
 })
+
+-- Turn on filetype detection for Dafny.
+vim.filetype.add({
+  extension = { dfy = "dafny" },
+})
+
+-- Wire up Dafny LSP client.
+vim.lsp.config('dafny', {
+  cmd = { 'dafny', 'server' },   -- adjust if your installed version uses a different subcommand
+  filetypes = { 'dafny' },
+  root_markers = { 'dfyconfig.toml', '.git' },
+})
+vim.lsp.enable('dafny')
